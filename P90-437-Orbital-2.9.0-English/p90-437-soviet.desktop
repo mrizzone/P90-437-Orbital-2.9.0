@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=P90-437 СОВЕТСКИЙ ТЕРМИНАЛ
+GenericName=RTL-SDR state console
+Comment=Brutalist Soviet terminal for the 437 MHz orbital receiver
+Exec=/usr/local/bin/p437-soviet
+Icon=p90-437-orbital
+Terminal=true
+Categories=Science;HamRadio;Utility;
+Keywords=RTL-SDR;SDR;satellite;terminal;soviet;radio;437;
+StartupNotify=false
+Actions=Demo;
+
+[Desktop Action Demo]
+Name=ДЕМО / Demonstration
+Exec=/usr/local/bin/p437-soviet --demo

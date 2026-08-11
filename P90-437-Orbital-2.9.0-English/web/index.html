@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#050b0d" />
+    <title>P90-437 Orbital Radar</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="noise" aria-hidden="true"></div>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div>
+          <p>P90 SYSTEMS · VILLA DEVOTO · EXCLUSIVE SDR</p>
+          <h1>P90-437 <em>ORBITAL</em></h1>
+        </div>
+      </div>
+      <div class="top-readouts">
+        <div><small>BAND</small><strong id="bandReadout">435.350—438.150</strong><span>MHz</span></div>
+        <div><small>STATE</small><strong id="stateReadout" class="state starting">STARTING</strong></div>
+        <div><small>UTC</small><strong id="clockReadout">--:--:--</strong></div>
+        <button class="scan-button" id="bandConfigButton" title="Configure scan range">SCAN RANGE</button>
+        <button class="icon-button" id="fullscreenButton" title="Full screen" aria-label="Full screen">⛶</button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <section class="panel orbital-panel">
+        <div class="panel-title">
+          <div>
+            <span class="eyebrow">ORBITAL TRACKING</span>
+            <h2>GROUND TRACK</h2>
+          </div>
+          <div class="map-tools">
+            <button id="homeMapButton">CENTER DEVOTO</button>
+            <button id="refreshTleButton">REFRESH TLE</button>
+          </div>
+        </div>
+        <div class="map-wrap">
+          <canvas id="mapCanvas" aria-label="World map with satellite tracks"></canvas>
+          <div class="map-grid" aria-hidden="true"></div>
+          <div class="map-legend">
+            <span><i class="legend-home"></i> RECEIVER</span>
+            <span><i class="legend-track"></i> ORBIT ±60 MIN</span>
+            <span><i class="legend-visible"></i> ABOVE HORIZON</span>
+          </div>
+          <div class="map-cursor" id="mapCursor">—</div>
+          <div class="map-hint">WHEEL: ZOOM · DRAG: PAN · DOUBLE-CLICK: DEVOTO</div>
+        </div>
+      </section>
+
+      <aside class="panel pass-panel">
+        <div class="panel-title compact">
+          <div>
+            <span class="eyebrow">+18 H WINDOW</span>
+            <h2>UPCOMING PASSES</h2>
+          </div>
+          <span class="tle-age" id="tleAge">TLE —</span>
+        </div>
+        <div class="selected-sat" id="selectedSat">
+          <div class="sat-name-row">
+            <span class="sat-dot"></span>
+            <strong>ISS</strong>
+            <em>437.800 NFM</em>
+          </div>
+          <div class="orbital-metrics">
+            <div><small>AZIMUTH</small><strong>—°</strong></div>
+            <div><small>ELEVATION</small><strong>—°</strong></div>
+            <div><small>RANGE</small><strong>— km</strong></div>
+            <div><small>DOPPLER</small><strong>— kHz</strong></div>
+          </div>
+        </div>
+        <div class="passes" id="passesList"></div>
+      </aside>
+
+      <section class="panel spectrum-panel">
+        <div class="panel-title compact">
+          <div>
+            <span class="eyebrow">RTL-SDR · NUMERICAL FFT</span>
+            <h2>LIVE SPECTRUM</h2>
+          </div>
+          <div class="live-chip"><span></span> NOW · 1 SWEEP/S</div>
+        </div>
+        <div class="spectrum-wrap">
+          <canvas id="spectrumCanvas" aria-label="Live radio-frequency spectrum"></canvas>
+          <div class="peak-tag" id="peakTag">WAITING FOR SWEEP</div>
+        </div>
+      </section>
+
+      <section class="panel waterfall-panel">
+        <div class="panel-title compact">
+          <div>
+            <span class="eyebrow">RF HISTORY · 1 ROW = 1 s · 60 s</span>
+            <h2>WATERFALL</h2>
+          </div>
+          <span class="raw-status" id="rawStatus">RAW: OFF</span>
+        </div>
+        <div class="waterfall-wrap">
+          <canvas id="waterfallCanvas" aria-label="Recent waterfall"></canvas>
+          <div class="waterfall-scale"><span>≥ THRESHOLD</span><i></i><span>BASELINE</span></div>
+        </div>
+      </section>
+
+      <aside class="panel metrics-panel">
+        <div class="panel-title compact">
+          <div>
+            <span class="eyebrow">ADAPTIVE DETECTOR</span>
+            <h2>SIGNAL</h2>
+          </div>
+          <button class="mark-button" id="markButton">MARK</button>
+        </div>
+        <div class="primary-metric">
+          <small id="peakModeLabel">INSTANTANEOUS PEAK · LATEST SWEEP</small>
+          <strong id="peakFrequency">—</strong><span>MHz</span>
+          <em class="peak-persistence" id="peakPersistence">RF DURATION 0 s · NO HOLD</em>
+          <em id="probableId">SEARCHING FOR ORBITAL MATCH</em>
+        </div>
+        <div class="signal-bars">
+          <label>SNR <strong id="snrValue">— dB</strong></label>
+          <div><i id="snrBar"></i></div>
+          <label>EXCESS <strong id="excessValue">— dB</strong></label>
+          <div><i id="excessBar"></i></div>
+        </div>
+        <div class="small-metrics">
+          <div><small>POWER</small><strong id="powerValue">— dB</strong></div>
+          <div><small>NOISE</small><strong id="noiseValue">— dB</strong></div>
+          <div><small>ACTIVE BINS</small><strong id="binsValue">—</strong></div>
+          <div><small>GAIN</small><strong id="gainValue">35 dB</strong></div>
+        </div>
+        <div class="threshold-control">
+          <label for="thresholdInput">THRESHOLD <strong id="thresholdValue">8.0 dB</strong></label>
+          <input id="thresholdInput" type="range" min="1" max="25" step=".5" value="8" />
+        </div>
+        <div class="detector-actions">
+          <button id="relearnButton">RELEARN BASELINE</button>
+          <button class="danger" id="stopButton">STOP CAPTURE</button>
+        </div>
+      </aside>
+
+      <section class="panel events-panel">
+        <div class="panel-title compact">
+          <div>
+            <span class="eyebrow">BLACK BOX</span>
+            <h2>DETECTED EVENTS</h2>
+          </div>
+          <span id="eventCount">0 EVENTS</span>
+        </div>
+        <div class="events-table-wrap">
+          <table>
+            <thead><tr><th>TIME</th><th>TARGET</th><th>FREQUENCY</th><th>SNR</th><th>DURATION</th><th>DRIFT</th></tr></thead>
+            <tbody id="eventsBody">
+              <tr class="empty-row"><td colspan="6">DETECTOR ARMED · WAITING FOR TRANSIENTS</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span id="stationReadout">STATION VILLA DEVOTO · 34°36′S 58°31′W</span>
+      <span id="sessionReadout">SESSION —</span>
+      <span>SGP4 · CELESTRAK · RELATIVE POWER</span>
+    </footer>
+
+    <div class="modal-backdrop" id="bandModal" hidden>
+      <section class="band-dialog" role="dialog" aria-modal="true" aria-labelledby="bandDialogTitle">
+        <div class="dialog-title">
+          <div>
+            <span class="eyebrow">RTL_POWER LIVE RESTART</span>
+            <h2 id="bandDialogTitle">CONFIGURE SCAN RANGE</h2>
+          </div>
+          <button class="icon-button" id="bandCloseButton" type="button" aria-label="Close">×</button>
+        </div>
+        <form id="bandForm">
+          <label>
+            <span>START FREQUENCY</span>
+            <div><input id="bandStartInput" type="number" min="24" max="1766" step="0.001" inputmode="decimal" required /><em>MHz</em></div>
+          </label>
+          <label>
+            <span>STOP FREQUENCY</span>
+            <div><input id="bandStopInput" type="number" min="24" max="1766" step="0.001" inputmode="decimal" required /><em>MHz</em></div>
+          </label>
+          <label>
+            <span>BIN SIZE</span>
+            <div><input id="bandBinInput" type="number" min="1" max="100" step="1" inputmode="numeric" required /><em>kHz</em></div>
+          </label>
+          <p id="bandEstimate">—</p>
+          <div class="dialog-actions">
+            <button id="bandCancelButton" type="button">CANCEL</button>
+            <button class="apply" type="submit">APPLY AND RESTART</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

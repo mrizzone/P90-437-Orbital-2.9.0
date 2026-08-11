@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=P90-437 Numeric Terminal
+Comment=Numerical measurements from a configurable UHF scan range
+Exec=p437-numeric
+Icon=p90-437-orbital
+Categories=Utility;HamRadio;
+Terminal=true
+StartupNotify=false
+Actions=Demo;
+
+[Desktop Action Demo]
+Name=Numeric demonstration
+Exec=p437-numeric --demo

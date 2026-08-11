@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+CORE="/usr/local/bin/p90-437"
+LOCK_FILE="/run/lock/p90-437-orbital.lock"
+STATUS_DIR="/run/p90-437"
+STATUS_FILE="$STATUS_DIR/orbital-session"
+WATCHDOG_MARKER="$STATUS_DIR/watchdog-paused"
+
+stop_order=(
+    rtl-sdr-watchdog.timer
+    rtl-sdr-watchdog.service
+    fr24feed.service
+    readsb.service
+    dump1090-mutability.service
+    dump1090-fa.service
+    dump1090.service
+)
+restore_order=(
+    dump1090-mutability.service
+    dump1090-fa.service
+    dump1090.service
+    readsb.service
+    fr24feed.service
+    rtl-sdr-watchdog.service
+    rtl-sdr-watchdog.timer
+)
+
+die() {
+    printf 'P90-437 session: %s\n' "$*" >&2
+    exit 2
+}
+
+[[ "$EUID" -eq 0 ]] || die "this helper requires administrative privileges"
+for command_name in systemctl runuser flock getent; do
+    command -v "$command_name" >/dev/null 2>&1 || die "missing $command_name"
+done
+[[ -x "$CORE" ]] || die "missing $CORE"
+
+display_value=""
+wayland_value=""
+xauthority_value=""
+while (( $# )); do
+    case "$1" in
+        --display)
+            [[ $# -ge 2 ]] || die "missing value for --display"
+            display_value="$2"
+            shift 2
+            ;;
+        --wayland-display)
+            [[ $# -ge 2 ]] || die "missing value for --wayland-display"
+            wayland_value="$2"
+            shift 2
+            ;;
+        --xauthority)
+            [[ $# -ge 2 ]] || die "missing value for --xauthority"
+            xauthority_value="$2"
+            shift 2
+            ;;
+        --)
+            shift
+            break
+            ;;
+        *)
+            die "unknown helper argument: $1"
+            ;;
+    esac
+done
+core_args=("$@")
+
+session_uid="${PKEXEC_UID:-${SUDO_UID:-}}"
+if [[ -z "$session_uid" || ! "$session_uid" =~ ^[0-9]+$ || "$session_uid" -eq 0 ]]; then
+    candidate_user="${SUDO_USER:-}"
+    if [[ -z "$candidate_user" || "$candidate_user" == "root" ]]; then
+        candidate_user="$(logname 2>/dev/null || true)"
+    fi
+    [[ -n "$candidate_user" && "$candidate_user" != "root" ]] \
+        || die "unable to identify the graphical-session user"
+    user_record="$(getent passwd "$candidate_user")"
+else
+    user_record="$(getent passwd "$session_uid")"
+fi
+[[ -n "$user_record" ]] || die "session user does not exist"
+IFS=: read -r session_user _ session_uid session_gid _ session_home session_shell \
+    <<<"$user_record"
+[[ -d "$session_home" ]] || die "invalid HOME for $session_user"
+
+install -d -m 0755 "$(dirname "$LOCK_FILE")" "$STATUS_DIR"
+touch "$LOCK_FILE"
+chmod 0664 "$LOCK_FILE"
+
+restore_units_from_file() {
+    local state_file="$1"
+    local -a recorded=()
+    local unit wanted
+    [[ -r "$state_file" ]] || return 0
+    mapfile -t recorded < <(sed -n 's/^ACTIVE_UNIT=//p' "$state_file")
+    for unit in "${restore_order[@]}"; do
+        for wanted in "${recorded[@]}"; do
+            if [[ "$unit" == "$wanted" ]]; then
+                systemctl start "$unit" >/dev/null 2>&1 || true
+                break
+            fi
+        done
+    done
+    if grep -Fqx 'MARKER_WAS_PRESENT=0' "$state_file"; then
+        rm -f "$WATCHDOG_MARKER"
+    fi
+}
+
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+    retained_pid="$(sed -n 's/^PID=//p' "$STATUS_FILE" 2>/dev/null | head -n 1)"
+    if [[ "$retained_pid" =~ ^[0-9]+$ && "$retained_pid" -ne "$$" ]] \
+        && kill -0 "$retained_pid" 2>/dev/null; then
+        kill -TERM "$retained_pid" 2>/dev/null || true
+    fi
+    acquired=0
+    for _ in {1..100}; do
+        if flock -n 9; then
+            acquired=1
+            break
+        fi
+        sleep 0.1
+    done
+    if (( acquired == 0 )); then
+        exec 9>&-
+        if command -v fuser >/dev/null 2>&1; then
+            fuser -k -TERM "$LOCK_FILE" >/dev/null 2>&1 || true
+            sleep 1
+        fi
+        exec 9>"$LOCK_FILE"
+        flock -w 5 9 || die "another session still owns the receiver"
+    fi
+fi
+
+# A previous SIGKILL can leave state without an owner. Restore it before
+# checking which units are active for the new session.
+if [[ -s "$STATUS_FILE" ]]; then
+    stale_pid="$(sed -n 's/^PID=//p' "$STATUS_FILE" | head -n 1)"
+    if [[ ! "$stale_pid" =~ ^[0-9]+$ ]] || ! kill -0 "$stale_pid" 2>/dev/null; then
+        restore_units_from_file "$STATUS_FILE"
+        rm -f "$STATUS_FILE"
+    fi
+fi
+
+active_units=()
+for unit in "${stop_order[@]}"; do
+    if systemctl is-active --quiet "$unit"; then
+        active_units+=("$unit")
+    fi
+done
+
+marker_was_present=0
+[[ -e "$WATCHDOG_MARKER" ]] && marker_was_present=1
+touch "$WATCHDOG_MARKER"
+chmod 0644 "$WATCHDOG_MARKER"
+
+write_status() {
+    local child_pid="${1:-}"
+    local temporary="$STATUS_FILE.$$"
+    umask 077
+    {
+        printf 'FORMAT=2\n'
+        printf 'PID=%s\n' "$$"
+        [[ -n "$child_pid" ]] && printf 'CHILD_PID=%s\n' "$child_pid"
+        printf 'USER=%s\n' "$session_user"
+        printf 'UID=%s\n' "$session_uid"
+        printf 'STARTED=%s\n' "$(date --iso-8601=seconds)"
+        printf 'MODE=SDR_EXCLUSIVE\n'
+        printf 'MARKER_WAS_PRESENT=%s\n' "$marker_was_present"
+        printf 'ACTIVE_UNIT=%s\n' "${active_units[@]}"
+    } >"$temporary"
+    mv -f "$temporary" "$STATUS_FILE"
+}
+
+child_pid=""
+cleaned=0
+cleanup() {
+    local unit wanted
+    (( cleaned == 0 )) || return 0
+    cleaned=1
+    trap - EXIT HUP INT TERM
+    if [[ -n "$child_pid" ]] && kill -0 "$child_pid" 2>/dev/null; then
+        kill -TERM "$child_pid" 2>/dev/null || true
+        wait "$child_pid" 2>/dev/null || true
+    fi
+    for unit in "${restore_order[@]}"; do
+        for wanted in "${active_units[@]}"; do
+            if [[ "$unit" == "$wanted" ]]; then
+                systemctl start "$unit" >/dev/null 2>&1 || true
+                break
+            fi
+        done
+    done
+    (( marker_was_present == 1 )) || rm -f "$WATCHDOG_MARKER"
+    rm -f "$STATUS_FILE"
+    flock -u 9 2>/dev/null || true
+    exec 9>&-
+}
+on_signal() {
+    exit 143
+}
+trap cleanup EXIT
+trap on_signal HUP INT TERM
+
+write_status
+for unit in "${stop_order[@]}"; do
+    systemctl stop "$unit" >/dev/null 2>&1 || true
+done
+
+runtime_dir="/run/user/$session_uid"
+env_args=(
+    "HOME=$session_home"
+    "USER=$session_user"
+    "LOGNAME=$session_user"
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    "TERM=${TERM:-xterm-256color}"
+    "P90_437_EXCLUSIVE=1"
+)
+[[ -d "$runtime_dir" ]] && env_args+=("XDG_RUNTIME_DIR=$runtime_dir")
+[[ -S "$runtime_dir/bus" ]] \
+    && env_args+=("DBUS_SESSION_BUS_ADDRESS=unix:path=$runtime_dir/bus")
+[[ -n "$display_value" ]] && env_args+=("DISPLAY=$display_value")
+[[ -n "$wayland_value" ]] && env_args+=("WAYLAND_DISPLAY=$wayland_value")
+[[ -n "$xauthority_value" ]] && env_args+=("XAUTHORITY=$xauthority_value")
+
+set +e
+# Closing FD 9 only in the child prevents runuser, Python, or descendants
+# from retaining the lock after the manager exits.
+runuser -u "$session_user" -- env "${env_args[@]}" \
+    "$CORE" "${core_args[@]}" 9>&- &
+child_pid=$!
+write_status "$child_pid"
+wait "$child_pid"
+result=$?
+child_pid=""
+set -e
+exit "$result"

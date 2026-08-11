@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+CORE="/usr/local/bin/p90-437"
+SESSION_HELPER="/usr/local/libexec/p90-437-session"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/p90-437"
+LOG_FILE="$STATE_DIR/orbital-launcher.log"
+RADAR_URL="http://127.0.0.1:4370"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/p90-437-$UID}"
+LAUNCH_LOCK="$RUNTIME_DIR/orbital-launcher.lock"
+
+show_error() {
+    local message="$1"
+    printf 'P90-437 Orbital: %s\n' "$message" >&2
+    if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v zenity >/dev/null 2>&1; then
+        zenity --error --title="P90-437 Orbital" --width=520 --text="$message" 2>/dev/null || true
+    elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v notify-send >/dev/null 2>&1; then
+        notify-send --urgency=critical "P90-437 Orbital" "$message" 2>/dev/null || true
+    fi
+}
+
+api_ready() {
+    if command -v curl >/dev/null 2>&1; then
+        curl --fail --silent --show-error \
+            --connect-timeout 0.4 --max-time 1 \
+            "$RADAR_URL/api/live" 2>/dev/null \
+            | grep -Fq '"name":"P90-437 ORBITAL"'
+        return
+    fi
+    python3 -c '
+import json
+import sys
+import urllib.request
+try:
+    with urllib.request.urlopen(sys.argv[1], timeout=0.7) as response:
+        payload = json.load(response)
+    raise SystemExit(0 if payload.get("app", {}).get("name") == "P90-437 ORBITAL" else 1)
+except Exception:
+    raise SystemExit(1)
+' "$RADAR_URL/api/live" >/dev/null 2>&1
+}
+
+open_radar() {
+    local -a opener
+    if command -v firefox >/dev/null 2>&1; then
+        opener=(firefox --new-window)
+    elif command -v flatpak >/dev/null 2>&1 \
+        && flatpak info org.mozilla.firefox >/dev/null 2>&1; then
+        opener=(flatpak run org.mozilla.firefox --new-window)
+    elif command -v gio >/dev/null 2>&1; then
+        opener=(gio open)
+    elif command -v xdg-open >/dev/null 2>&1; then
+        opener=(xdg-open)
+    else
+        show_error "Capture is running. Open $RADAR_URL in Firefox."
+        return 1
+    fi
+
+    printf '[%s] Direct browser launch: %s %s\n' \
+        "$(date --iso-8601=seconds)" "${opener[*]}" "$RADAR_URL" >>"$LOG_FILE"
+    (
+        nohup "${opener[@]}" "$RADAR_URL" >>"$LOG_FILE" 2>&1 </dev/null &
+    )
+}
+
+wait_and_open() {
+    local process_pid="$1"
+    local attempt
+    for attempt in {1..450}; do
+        if api_ready; then
+            open_radar || true
+            return 0
+        fi
+        kill -0 "$process_pid" 2>/dev/null || return 1
+        sleep 0.2
+    done
+    return 1
+}
+
+mkdir -p "$STATE_DIR" "$RUNTIME_DIR"
+touch "$LOG_FILE"
+chmod 600 "$LOG_FILE"
+
+for argument in "$@"; do
+    case "$argument" in
+        -h|--help|--version)
+            exec "$CORE" "$@"
+            ;;
+    esac
+done
+
+if [[ ! -x "$CORE" ]]; then
+    show_error "The installation is incomplete. Reinstall the package with sudo ./install.sh."
+    exit 2
+fi
+
+{
+    printf '\n[%s] Launch requested\n' "$(date --iso-8601=seconds)"
+    printf 'User=%s DISPLAY=%s WAYLAND_DISPLAY=%s\n' \
+        "${USER:-unknown}" "${DISPLAY:-}" "${WAYLAND_DISPLAY:-}"
+} >>"$LOG_FILE"
+
+if api_ready; then
+    printf '[%s] Existing session; reopening %s\n' \
+        "$(date --iso-8601=seconds)" "$RADAR_URL" >>"$LOG_FILE"
+    open_radar
+    exit $?
+fi
+
+demo_mode=0
+for argument in "$@"; do
+    [[ "$argument" == "--demo" ]] && demo_mode=1
+done
+
+exec 8>"$LAUNCH_LOCK"
+if ! flock -n 8; then
+    for attempt in {1..100}; do
+        if api_ready; then
+            open_radar
+            exit $?
+        fi
+        sleep 0.2
+    done
+    show_error "P90-437 is starting. Open it again in a few seconds."
+    exit 1
+fi
+
+if (( demo_mode == 1 )); then
+    "$CORE" --web --headless "$@" >>"$LOG_FILE" 2>&1 &
+    session_pid=$!
+    if ! wait_and_open "$session_pid"; then
+        kill -TERM "$session_pid" 2>/dev/null || true
+        wait "$session_pid"
+        result=$?
+        detail="$(tail -n 12 "$LOG_FILE" 2>/dev/null || true)"
+        show_error "The demonstration ended before the radar opened.
+
+$detail"
+        exit "$result"
+    fi
+    wait "$session_pid"
+    exit $?
+fi
+
+if [[ ! -x "$SESSION_HELPER" ]]; then
+    show_error "The installation is incomplete. Reinstall the package with sudo ./install.sh."
+    exit 2
+fi
+
+if ! command -v pkexec >/dev/null 2>&1; then
+    show_error "pkexec is missing. Install it with: sudo apt install policykit-1"
+    exit 2
+fi
+
+helper_args=(
+    --display "${DISPLAY:-}"
+    --wayland-display "${WAYLAND_DISPLAY:-}"
+    --xauthority "${XAUTHORITY:-}"
+    --
+    --web
+    --headless
+)
+helper_args+=("$@")
+
+pkexec "$SESSION_HELPER" "${helper_args[@]}" >>"$LOG_FILE" 2>&1 &
+session_pid=$!
+
+opened=0
+if wait_and_open "$session_pid"; then
+    opened=1
+else
+    kill -TERM "$session_pid" 2>/dev/null || true
+fi
+
+wait "$session_pid"
+result=$?
+
+if (( result != 0 )); then
+    if (( result == 126 || result == 127 )); then
+        show_error "Startup was cancelled before the RTL-SDR was reserved."
+    else
+        detail="$(tail -n 12 "$LOG_FILE" 2>/dev/null || true)"
+        show_error "Capture ended with an error.
+
+$detail
+
+Log: $LOG_FILE"
+    fi
+elif (( opened == 0 )); then
+    show_error "The session ended before the radar became available.
+
+Log: $LOG_FILE"
+    result=2
+fi
+
+exit "$result"

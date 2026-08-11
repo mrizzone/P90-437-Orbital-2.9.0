@@ -1,0 +1,68 @@
+{
+  "updated_at": "2026-07-28T22:24:56Z",
+  "source": "CelesTrak fallback",
+  "satellites": [
+    {
+      "id": "iss",
+      "name": "ISS",
+      "norad": 25544,
+      "frequency": "437.800 MHz",
+      "frequency_hz": 437800000,
+      "mode": "NFM",
+      "color": "#79f7ff",
+      "description": "Cross-band repeater and voice activity",
+      "tle_name": "ISS (ZARYA)",
+      "tle1": "1 25544U 98067A   26207.41084145  .00010751  00000+0  20166-3 0  9995",
+      "tle2": "2 25544  51.6317 105.9876 0006941 339.4731  20.5977 15.49181604577830"
+    },
+    {
+      "id": "so50",
+      "name": "SO-50",
+      "norad": 27607,
+      "frequency": "436.795 MHz",
+      "frequency_hz": 436795000,
+      "mode": "NFM",
+      "color": "#ffcc66",
+      "description": "Amateur-radio FM repeater",
+      "tle1": null,
+      "tle2": null
+    },
+    {
+      "id": "rs44",
+      "name": "RS-44",
+      "norad": 44909,
+      "frequency": "435.605–435.670 MHz",
+      "frequency_hz": 435605000,
+      "mode": "USB/CW",
+      "color": "#92ff8d",
+      "description": "CW beacon and linear transponder",
+      "tle1": null,
+      "tle2": null
+    },
+    {
+      "id": "fo29",
+      "name": "FO-29",
+      "norad": 24278,
+      "frequency": "435.795–435.900 MHz",
+      "frequency_hz": 435795000,
+      "mode": "USB/CW",
+      "color": "#ff7597",
+      "description": "CW beacon and linear transponder",
+      "tle1": null,
+      "tle2": null
+    },
+    {
+      "id": "umka1",
+      "name": "RS40S / UmKA-1",
+      "norad": 57172,
+      "frequency": "437.625 MHz",
+      "frequency_hz": 437625000,
+      "mode": "GMSK/SSTV",
+      "color": "#ffe06f",
+      "description": "GMSK and CW beacon with occasional SSTV",
+      "tle_name": "UMKA 1 (RS40S)",
+      "tle1": "1 57172U 23091G   26209.93398206  .00005864  00000-0  26516-3 0  9992",
+      "tle2": "2 57172  97.5028 268.4765 0011674 341.2450  18.8353 15.21255362170357"
+    }
+  ]
+}

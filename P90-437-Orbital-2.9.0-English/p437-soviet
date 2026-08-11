@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+CORE="/usr/local/bin/p90-437"
+SESSION_HELPER="/usr/local/libexec/p90-437-session"
+
+fail() {
+    printf '\033[1;31m★ П90-437 АВАРИЯ ★\033[0m %s\n' "$*" >&2
+    read -r -p "ENTER ДЛЯ ЗАКРЫТИЯ / PRESS ENTER TO CLOSE " _ 2>/dev/null || true
+    exit 2
+}
+
+[[ -x "$CORE" ]] || fail "MISSING $CORE · REINSTALL PACKAGE"
+
+for argument in "$@"; do
+    case "$argument" in
+        -h|--help|--version)
+            exec "$CORE" --soviet "$@"
+            ;;
+    esac
+done
+
+demo_mode=0
+for argument in "$@"; do
+    [[ "$argument" == "--demo" ]] && demo_mode=1
+done
+if (( demo_mode == 1 )); then
+    exec "$CORE" --soviet "$@"
+fi
+
+[[ -x "$SESSION_HELPER" ]] || fail "MISSING $SESSION_HELPER · REINSTALL PACKAGE"
+command -v pkexec >/dev/null 2>&1 || fail "MISSING PKEXEC / POLICYKIT-1"
+
+helper_args=(
+    --display "${DISPLAY:-}"
+    --wayland-display "${WAYLAND_DISPLAY:-}"
+    --xauthority "${XAUTHORITY:-}"
+    --
+    --soviet
+)
+helper_args+=("$@")
+
+printf '\033[2J\033[H\033[1;31m'
+printf '★ П90-437 // ЗАПРОС ДОПУСКА К ПРИЁМНИКУ ★\n'
+printf '\033[0;32mWAITING FOR AUTHORIZATION TO RESERVE RTL-SDR...\033[0m\n'
+pkexec "$SESSION_HELPER" "${helper_args[@]}"
+result=$?
+printf '\n\033[1;31mСЕАНС ЗАВЕРШЕН // SESSION ENDED (%s)\033[0m\n' "$result"
+exit "$result"

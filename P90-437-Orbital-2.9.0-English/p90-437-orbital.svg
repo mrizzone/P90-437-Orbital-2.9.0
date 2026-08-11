@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0" stop-color="#12343b"/>
+      <stop offset="1" stop-color="#03090b"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="40" fill="url(#bg)" stroke="#43e7d2" stroke-width="5"/>
+  <circle cx="128" cy="128" r="83" fill="none" stroke="#1a6f70" stroke-width="2"/>
+  <circle cx="128" cy="128" r="54" fill="none" stroke="#155356" stroke-width="2"/>
+  <path d="M34 128h188M128 34v188" stroke="#155356" stroke-width="2"/>
+  <path d="M54 177c37-74 92-99 151-90" fill="none" stroke="#66f6df" stroke-width="7" stroke-linecap="round" filter="url(#glow)"/>
+  <circle cx="171" cy="91" r="11" fill="#ffca67" filter="url(#glow)"/>
+  <path d="M112 118l34 10-22 10z" fill="#d9fff9" transform="rotate(-34 128 128)" filter="url(#glow)"/>
+  <text x="128" y="222" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="25" fill="#c7fff6">P90·437</text>
+</svg>

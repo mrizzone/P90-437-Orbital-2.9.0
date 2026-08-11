@@ -1,0 +1,187 @@
+P90-437 ORBITAL 2.9.0 — RELEASE VALIDATION
+============================================
+
+Date: 2026-08-05
+
+OVERALL RESULT: PASSED
+
+0. VERSION 2.9.0 AUDIO LOCK AND FORENSIC CAPTURE
+
+  PASSED  The normal rtl_power wide scan remains the discovery engine.
+  PASSED  First strong CONTINUOUS_CANDIDATE can trigger IQ before the 4 s hold.
+  PASSED  A local occupied bandwidth <=40 kHz selects AUDIO_LOCK.
+  PASSED  AUDIO_LOCK uses 240 kS/s and keeps the target 60 kHz away from zero IF.
+  PASSED  Synthetic offset NFM remained active for 4 s; with a 1 s test silence
+          timeout the helper stopped at 5.0 s with RF_SILENCE_TIMEOUT.
+  PASSED  Synthetic noise-only input stopped at the configured minimum with
+          NO_TARGET_AFTER_MINIMUM rather than filling the maximum file.
+  PASSED  Default integrated profile retained 12.0 s, recorded actual duration,
+          active fraction, maximum peak/mean SNR, stop reason, LO, IF, and command.
+  PASSED  The 180 s hard maximum prevents a stuck carrier from writing forever.
+  PASSED  Opposite-offset verification remains queued after Audio Lock closes.
+  PASSED  Non-voice narrow events retain the fixed 30 s / 8 s dual-offset profile.
+  PASSED  Wide profile remains selected at >=150 kHz observed span/bandwidth:
+          2.4 MS/s, 12 s primary, 4 s verification, +/-300 kHz IF.
+  PASSED  Strong INTERFERENCE/SPUR rows remain eligible when enabled.
+  PASSED  Analyzer writes NFM 6 kHz, NFM 12.5 kHz, squelched NFM 12.5 kHz,
+          NFM 25 kHz, AM, USB, LSB, OOK-envelope and FSK-discriminator WAV files.
+  PASSED  *_best_audio.wav and its selected mode are written to JSON, text report,
+          and the session analysis event.
+  PASSED  Synthetic external NFM signal followed absolute RF in both LO positions:
+          EXTERNAL_RF_CONFIRMED_BY_DUAL_OFFSET.
+  PASSED  Synthetic zero-IF component remained at 0 Hz in both LO positions:
+          SDR_ZERO_IF_DC_ARTIFACT_CONFIRMED.
+  PASSED  Synthetic +20 kHz IF birdie stayed at the same relative IF after the LO
+          moved: INTERNAL_BIRDIE_OR_LO_RELATED_SPUR_SUSPECT.
+  PASSED  Synthetic 433.920 MHz 80 ms bursts produced five measured active windows,
+          15.7% duty cycle, and SHORT_RANGE_DEVICE_OOK_FSK_CANDIDATE.
+  PASSED  Average spectrum and frame track CSVs retain RF/IF, SNR, bandwidth,
+          active windows, and drift for independent reprocessing.
+  PASSED  Optional rtl_433 and multimon-ng execution remains conditional.
+  PASSED  Capture is skipped below the configured free-space floor.
+  PASSED  New p90-437-audio-lock helper is installed and version-checked.
+  PASSED  Manual p90-437-forensics command reproduces analysis from the manifest.
+  PASSED  web/package.json marks app.js as an ES module for Node 18 validation.
+  PASSED  Python, Bash, JavaScript, demo capture, and installer syntax validation.
+
+0.A PHYSICAL LIMIT DOCUMENTED
+
+  With one RTL-SDR, rtl_power owns the receiver during wideband scanning. A burst
+  that ends before the handoff cannot be reconstructed as IQ. Version 2.9.0 keeps
+  30 s of pre-trigger FFT evidence and starts IQ on the first strong candidate,
+  but it does not claim samples that the hardware never delivered. Guaranteed
+  pre-trigger raw IQ over an 8 MHz hopping scan would require a different scanner
+  backend or additional receivers.
+
+0.1 PRESERVED VERSION 2.6.3 CORRECTIONS
+
+  PASSED  p437-numeric starts curses with the same P90-437 core.
+  PASSED  The screen contains no maps, plots, bars, or satellite names.
+  PASSED  Every measurement includes its unit in the field name.
+  PASSED  -1 represents missing data and avoids ambiguous value text.
+  PASSED  STATE_CODE, CLASS_CODE, CONFIRMED, and ORBITAL_MATCH are numeric.
+  PASSED  --numeric and --soviet are validated as alternative interfaces.
+  PASSED  --demo operates without reserving the RTL-SDR.
+  PASSED  Independent .desktop entry with Terminal=true.
+
+0.2 PRESERVED VERSION 2.6.2 CORRECTIONS
+
+  PASSED  p437-soviet starts curses with the same P90-437 core.
+  PASSED  --demo operates without reserving the RTL-SDR.
+  PASSED  event_active=0 displays ШУМ and RF DURATION 0 s.
+  PASSED  CONTINUOUS_CANDIDATE displays КАНДИДАТ / ACTIVE CANDIDATE.
+  PASSED  CONTINUOUS/BURST_TRAIN displays СИГНАЛ / CONFIRMED EVENT.
+  PASSED  Independent .desktop entry with Terminal=true.
+  PASSED  p90-437-session restored as the privileged Bash helper.
+  PASSED  FD 9 closes only in runuser; the manager retains the lock.
+  PASSED  FORMAT=2 state and stop/restore lists are preserved.
+  PASSED  p437-web passes --web --headless to the core.
+
+0.3 PRESERVED VERSION 2.6.1 CORRECTIONS
+
+  PASSED  Spectrum scale anchored to detector noise and threshold.
+  PASSED  Threshold line visible in the instantaneous spectrum.
+  PASSED  Waterfall limited and labelled as a 60-second history.
+  PASSED  Colours based on excess above baseline; percentile auto-contrast removed.
+  PASSED  event_active=0: NO RF EVENT and RF duration 0 s.
+  PASSED  event_active=1: ACTIVE EVENT and increasing duration from history/event_id.
+  PASSED  Orbital attribution suspended for random baseline maxima.
+
+0.4 PRESERVED VERSION 2.6.0 CORRECTIONS
+
+  PASSED  UmKA-1 at 437.610 MHz and -47.3°: BELOW_HORIZON, no attribution.
+  PASSED  UmKA-1 visible at 32.7°: MATCH with coherent SGP4 Doppler.
+  PASSED  Three visible pulses: BURST_TRAIN with an active event_id.
+  PASSED  Every row retains eight separated peaks in top_peaks_json.
+  PASSED  Occupied bandwidth limited to the local spectral island: 5–15 kHz in tests.
+  PASSED  Pre/post FFT evidence written and readable as gzip JSON.
+  PASSED  Post-trigger IQ capture verified with a simulated rtl_sdr.
+  PASSED  satellite.js 6.0.1 included with its licence.
+
+1. DETECTOR
+
+  PASSED  Continuous carrier: CONTINUOUS after a 4-second hold.
+  PASSED  Short beacon: BURST_TRAIN with three coherent pulses approximately 30 s apart.
+  PASSED  Test target: Svyatobor-1 / RS60S.
+  PASSED  Test drift: -10 kHz.
+  PASSED  435.465–435.470 MHz line: SPUR, without creating an event.
+  PASSED  Four-bin impulse plus noise jump: INTERFERENCE.
+
+2. REPLAY OF THE SUPPLIED CSV
+
+File:
+  p90_437_20260726_200241_summary.csv
+
+The new detector finds the train that the previous hold logic could not retain:
+
+  2026-07-27 02:13:40 UTC   437.885 MHz
+  2026-07-27 02:14:10 UTC   437.880 MHz
+  2026-07-27 02:14:40 UTC   437.875 MHz
+
+Periods:         30 s, 30 s
+Classification:  BURST_TRAIN / CANDIDATE
+Target:          Svyatobor-1 / RS60S
+
+The CANDIDATE label is deliberate: frequency, recurrence, and Doppler are
+compatible, but definitive confirmation requires decoding.
+
+3. COMPLETE SESSION + API + CSV
+
+  PASSED  Core and radar start on a dynamic local port.
+  PASSED  GET /api/live reports the default 435.350–438.150 MHz band.
+  PASSED  POST /api/action changes it to 434.900–438.200 MHz at 5 kHz.
+  PASSED  GET /api/live then reports 661 bins in the updated band.
+  PASSED  GET /api/events.
+  PASSED  POST /api/action {"action":"stop"}.
+  PASSED  EVENT state reached.
+  PASSED  CSV created with the complete header and eight sweeps written.
+  PASSED  Event JSONL created.
+  PASSED  Process exits with code 0 and files are closed.
+  PASSED  First click waits for /api/live and opens the radar automatically.
+  PASSED  Second click reopens the existing radar.
+  PASSED  Both clicks produce only one privileged session.
+  PASSED  Delayed Firefox process survives launcher exit.
+
+The integrated session test used synthetic mode to avoid occupying an RTL-SDR
+belonging to a different target system. The same core uses rtl_power during
+real operation.
+
+4. SIMULATED RESTORATION AFTER FAILURE
+
+Injected failure:
+  capture process exits with code 17
+
+Identical initial and final states:
+
+  rtl-sdr-watchdog.timer      active
+  rtl-sdr-watchdog.service    inactive
+  readsb.service              active
+  fr24feed.service            active
+  dump1090-mutability         inactive
+  dump1090-fa                 inactive
+  dump1090                    inactive
+
+Restored services:
+  readsb.service
+  fr24feed.service
+  rtl-sdr-watchdog.timer
+
+Previously inactive services:
+  remained inactive
+
+Removal of the watchdog marker and session state under /run was also verified.
+
+5. RETAINED-SESSION RECOVERY
+
+  PASSED  Detection of an occupied lock with the API unavailable.
+  PASSED  Safe reading of the stored PID under /run.
+  PASSED  TERM shutdown of the previous manager.
+  PASSED  Exact restoration of recorded service states.
+  PASSED  The new session subsequently acquires the same lock.
+
+6. TECHNICAL INTEGRITY
+
+  PASSED  p90_437.py, p90_437_web.py, and p90_437_report.py compile.
+  PASSED  Bash syntax for install.sh, p437-web, and p90-437-session.
+  PASSED  JavaScript syntax for web/app.js.
+  PASSED  ZIP integrity verified with unzip -t.

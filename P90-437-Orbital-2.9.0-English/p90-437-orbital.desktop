@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=P90-437 Orbital
+GenericName=RTL-SDR orbital radar
+Comment=Autonomous 437 MHz satellite radar
+Exec=/usr/local/bin/p437-web
+Icon=p90-437-orbital
+Terminal=false
+Categories=Science;HamRadio;
+Keywords=RTL-SDR;SDR;satellite;orbital;radio;437;
+StartupNotify=true
+Actions=Demo;
+
+[Desktop Action Demo]
+Name=Open demonstration
+Exec=/usr/local/bin/p437-web --demo

@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+CORE="/usr/local/bin/p90-437"
+SESSION_HELPER="/usr/local/libexec/p90-437-session"
+
+fail() {
+    printf 'P90-437 NUMERIC: %s\n' "$*" >&2
+    read -r -p "PRESS ENTER TO CLOSE " _ 2>/dev/null || true
+    exit 2
+}
+
+[[ -x "$CORE" ]] || fail "MISSING $CORE · REINSTALL PACKAGE"
+printf '\033[8;38;120t'
+
+for argument in "$@"; do
+    case "$argument" in
+        -h|--help|--version)
+            exec "$CORE" --numeric "$@"
+            ;;
+    esac
+done
+
+demo_mode=0
+for argument in "$@"; do
+    [[ "$argument" == "--demo" ]] && demo_mode=1
+done
+if (( demo_mode == 1 )); then
+    exec "$CORE" --numeric "$@"
+fi
+
+[[ -x "$SESSION_HELPER" ]] || fail "MISSING $SESSION_HELPER · REINSTALL PACKAGE"
+command -v pkexec >/dev/null 2>&1 || fail "MISSING PKEXEC / POLICYKIT-1"
+
+helper_args=(
+    --display "${DISPLAY:-}"
+    --wayland-display "${WAYLAND_DISPLAY:-}"
+    --xauthority "${XAUTHORITY:-}"
+    --
+    --numeric
+)
+helper_args+=("$@")
+
+printf 'P90-437 NUMERIC · RTL-SDR RESERVATION\n'
+pkexec "$SESSION_HELPER" "${helper_args[@]}"
+result=$?
+printf '\nP90-437 NUMERIC · END %s\n' "$result"
+exit "$result"

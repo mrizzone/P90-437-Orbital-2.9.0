@@ -1,0 +1,206 @@
+P90-437 ORBITAL 2.9.0
+======================
+
+• The wide rtl_power scan remains the discovery engine.
+• New Audio Lock profile for continuous signals with occupied bandwidth up to
+  40 kHz, compatible with ordinary handheld/land-mobile voice channels.
+• After the first strong candidate, the target is placed 60 kHz away from zero
+  IF and untouched CU8 IQ remains open while RF is present.
+• Live spectral squelch stops after 8 seconds of target-channel silence, with a
+  12-second minimum and 180-second hard maximum.
+• The lock status records actual duration, active fraction, maximum channel SNR,
+  stop reason, exact rtl_sdr command, LO, IF, sample rate, and output path.
+• Opposite-LO verification still runs after the conversation has ended.
+• Automatic listening outputs now include NFM 6 kHz, NFM 12.5 kHz, squelched
+  NFM 12.5 kHz, NFM 25 kHz, AM, USB, and LSB.
+• A *_best_audio.wav convenience copy is selected automatically; original IQ
+  and SigMF remain authoritative for later reprocessing.
+• New p90-437-audio-lock helper installed and version-checked by install.sh.
+
+P90-437 ORBITAL 2.8.0
+======================
+
+• Forensic capture now starts on the first strong candidate rather than waiting
+  for the four-second continuous-carrier confirmation hold.
+• The target is placed 60 kHz away from zero IF during the primary 30-second
+  CU8 capture, eliminating the old ambiguity between a real carrier and the
+  RTL-SDR centre/DC line.
+• A second 8-second capture moves the LO to the opposite side of the same RF
+  target. Real RF follows absolute frequency; DC remains at 0 Hz and many
+  internal birdies remain tied to relative IF.
+• Every capture receives SigMF metadata, exact rtl_sdr command, stderr, SHA-256
+  hash, sample format/rate, gain, PPM, station coordinates, detector row,
+  orbital prediction, and pre/post FFT evidence linkage.
+• New p90-437-forensics analyzer writes JSON and text verdicts, average spectrum
+  CSV, frame-by-frame frequency/SNR/bandwidth/drift track, burst timing and duty
+  cycle, occupied bandwidth, and dual-offset RF/DC/birdie assessment.
+• Automatic NFM, AM, USB, LSB, OOK-envelope, and FSK-discriminator WAV files
+  preserve several plausible demodulations instead of assuming every signal is
+  FM voice.
+• Optional rtl_433 and multimon-ng passes run automatically when installed.
+• 433 MHz short low-duty-cycle bursts are labelled as OOK/FSK short-range-device
+  candidates; orbital context and measured drift remain separate evidence.
+• FFT evidence increased to 30 seconds before and after the trigger.
+• Strong INTERFERENCE and SPUR classifications can also receive forensic IQ, so
+  receiver-generated and local signals can be diagnosed rather than discarded.
+• Capture is skipped below a configurable free-disk floor, 2 GB by default.
+• Added python3-numpy to installer dependencies and fixed ES-module validation
+  with web/package.json.
+
+P90-437 ORBITAL 2.6.3
+======================
+
+• New application-menu entry: P90-437 Numeric Terminal.
+• New p437-numeric command and --numeric option.
+• Curses screen made entirely of numerical measurements, without spectrum,
+  waterfall, orbital map, bars, sparklines, icons, or target labels.
+• Frequency in hertz; power, noise, and SNR in decibels; time in seconds;
+  orbital geometry in degrees and kilometres.
+• STATE_CODE and CLASS_CODE separate warm-up, baseline, candidate, confirmed,
+  interference, spur, and error states.
+• CONFIRMED and ORBITAL_MATCH remain independent binary indicators.
+• -1 represents a value that is not yet available.
+• Demo mode validates the screen without reserving the RTL-SDR.
+
+P90-437 ORBITAL 2.6.2
+======================
+
+• New application-menu entry: P90-437 СОВЕТСКИЙ ТЕРМИНАЛ.
+• New p437-soviet command with its own terminal window and demo mode.
+• Brutalist curses interface in state red, phosphor green, and ornamental Cyrillic.
+• Compact 90-second history, level meter, hot frequencies, and visible output files.
+• Explicit separation between ШУМ / instantaneous peak and СИГНАЛ / active event.
+• The console assigns a target only when event_active/probable_target is present.
+• Restored p90-437-session, which the previous ZIP accidentally replaced with a
+  copy of the report generator.
+• The lock descriptor closes before runuser executes, preventing descendants from
+  retaining /run/lock/p90-437-orbital.lock.
+• p437-web explicitly passes --web --headless; the helper remains reusable by the
+  graphical radar and the new curses console.
+• Exact restoration of the previous watchdog, readsb, fr24feed, and dump1090 state.
+
+P90-437 ORBITAL 2.6.1
+======================
+
+• Stable vertical scale: the spectrum is referenced to noise and threshold.
+• Visible threshold line; a 1–2 dB difference no longer fills the whole graph.
+• Waterfall reduced to 60 seconds, clearly labelled NOW, -30 s, and -60 s.
+• Waterfall colours calculated from excess above baseline, without misleading
+  automatic contrast.
+• Instantaneous peak and active event use different labels and colours.
+• Visible RF duration: 0 s outside an event and real elapsed time during one.
+• Orbital attribution requires a candidate/event; a random noise maximum remains
+  labelled NO RF EVENT.
+• Detector, SGP4, CSV, FFT evidence, and IQ capture remain unchanged.
+
+P90-437 ORBITAL 2.6.0
+======================
+
+• The classifier queries SGP4 before assigning a satellite.
+• Explicit rejection for below-horizon geometry, incompatible Doppler, or stale TLE.
+• Elevation, azimuth, range, predicted Doppler, and frequency error are stored in CSV.
+• event_id and event_active follow the complete lifetime of an event.
+• top_peaks_json retains eight separated peaks per sweep.
+• Occupied bandwidth is calculated over the local spectral island, avoiding false
+  multi-megahertz spans between independent signals.
+• Compressed FFT evidence with event pre-trigger and post-trigger context.
+• Post-trigger CU8 IQ capture; wideband monitoring resumes automatically.
+• satellite.js 6.0.1 bundled with its licence.
+• Installer, core, and API versions unified at 2.6.0.
+
+P90-437 ORBITAL 2.4.1
+======================
+
+• Automatic recovery from a retained privileged session whose API has failed.
+• PID and process validation before sending the termination signal.
+• Persistent state records every service that was previously active.
+• Exact ADS-B restoration even after abandoning a session with state under /run.
+• The next click releases the lock, restores services, and starts capture again.
+• The 2.4.0 detector, direct Firefox launch, and logs remain intact.
+
+P90-437 ORBITAL 2.4.0
+======================
+
+• Combined short-beacon detector with the validated autonomous launcher.
+• Three coherent pulses with an approximately 30-second period, accepted in a
+  20–45 second window.
+• Validated 437.885 → 437.880 → 437.875 MHz tracking for Svyatobor-1 / RS60S.
+• Immediate mask for 435.465–435.470 MHz.
+• Broadband-impulse rejection before candidate registration.
+• Firefox opens directly when /api/live becomes available.
+• Exclusive RTL-SDR ownership and exact ADS-B restoration are preserved.
+
+P90-437 ORBITAL 2.3.2
+======================
+
+• Firefox starts as a fully detached process through setsid.
+• Reopening an active session survives immediate launcher exit.
+• pkexec returns to the foreground to preserve the graphical PolicyKit dialogue.
+• Validation reproduces a delayed Firefox launch and confirms both click paths.
+
+P90-437 ORBITAL 2.3.1
+======================
+
+• The launcher opens the radar through xdg-open in the user's graphical session.
+• Browser launch waits for /api/live to respond.
+• A second click reuses the active capture and opens the existing radar.
+• An already-active session is no longer reported as a capture error.
+• The privileged core delegates browser launch to the desktop launcher.
+
+P90-437 ORBITAL 2.3
+====================
+
+• Short-beacon train detector: three periodic, coherent pulses within 180 seconds,
+  independent of the continuous-carrier hold.
+• Added Svyatobor-1 / RS60S to the radar: 437.875 MHz, NORAD 57187.
+• Immediate mask for the observed 435.465–435.470 MHz spur.
+• Automatic learning of stationary lines during long sessions.
+• Broadband-impulse rejection using active bins and noise jumps.
+• Added centroid, occupied bandwidth, classification, probable target, and pulse
+  count to the CSV and API.
+• Version 2.2 autonomy is preserved: exclusive RTL-SDR ownership and exact
+  restoration of watchdog, readsb, fr24feed, and dump1090.
+
+P90-437 ORBITAL 2.2
+====================
+
+• Graphical launcher installable in the Linux Mint application menu, with an
+  optional Desktop shortcut.
+• Exclusive RTL-SDR session through one authorization request.
+• Automatic pause of rtl-sdr-watchdog, readsb, fr24feed, and dump1090 variants.
+• Transactional restoration of services that were active on entry.
+• Restoration after normal exit, STOP CAPTURE, error, or signal.
+• Concurrent-session lock prevents two captures from using the dongle.
+• Direct demo mode without pausing ADS-B.
+• Launcher log at ~/.local/state/p90-437/orbital-launcher.log.
+• Core, API, and installer versions unified at 2.2.0.
+
+P90-437 ORBITAL 2.1
+====================
+
+• Catalogue expanded from 4 to 22 active or potentially active targets.
+• Added AO-123, LilacSat-2, TEVEL2-1 through TEVEL2-9, CroCube, GRBBeta,
+  LASARsat, RS95S, UmKA-1, Foresail-1p, and Marina.
+• Band start extended to 435.350 MHz to cover AO-123.
+• Probable identification combines frequency, Doppler, elevation, and pass timing.
+• Joint download of the CelesTrak amateur group with alias matching.
+• Terminal summary updated with the new frequencies.
+
+P90-437 ORBITAL 2.0
+====================
+
+• New local HTML interface through p437-web.
+• FFT spectrum and waterfall updated every second.
+• Dark world map with the receiver in Villa Devoto.
+• SGP4 propagation, ground track, and horizon footprint.
+• Upcoming ISS, SO-50, RS-44, and FO-29 passes.
+• Live azimuth, elevation, range, and Doppler.
+• TLE update and local cache from CelesTrak.
+• Controls for threshold, marking, relearning, and clean shutdown.
+• Optional access from a phone or computer on the local network.
+• Complete demo mode without connecting the RTL-SDR.
+• Event Doppler drift calculated only while a signal is detected.
+• Automatic copy of the previous installation before updating.
+
+Terminal mode, CSV summaries, event JSONL files, and --raw-spectrum remain
+available.
